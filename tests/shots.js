@@ -15,6 +15,7 @@ const check = () => { // координаты сцены 1920×1080
     if (!emo && !svg && !e.closest('.ten')) { const h = (r.b - r.t) * .16; L.push({ ...r, t: r.t + h, b: r.b - h, s, e }); }
   }
   for (const e of document.querySelectorAll('.y26 .sheet,#timer svg')) if (!document.querySelector('#ov > *')) L.push({ ...R(e), s: '<' + (e.closest('#timer') ? 'таймер' : '2026') + '>', e });
+  const tw = document.querySelector('#tower'), bx = tw.querySelector('.box'); if (bx && +getComputedStyle(tw).opacity > .3 && !document.querySelector('#ov > *')) { const b = R(bx); for (const a of L) if (!a.e.closest('#y26,#timer,#bar,#toast') && Math.min(a.r, b.r) - Math.max(a.l, b.l) > 3) bad.push(`на башне: «${a.s}» [${a.l | 0} < ${b.r | 0}]`); }
   for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length; j++) { const a = L[i], b = L[j]; if (a.e === b.e || a.e.contains(b.e) || b.e.contains(a.e)) continue; const x = Math.min(a.r, b.r) - Math.max(a.l, b.l), y = Math.min(a.b, b.b) - Math.max(a.t, b.t); if (x > 3 && y > 3) bad.push(`накладка: «${a.s}» × «${b.s}»`); }
   for (const e of root.querySelectorAll('.fit')) if (e.scrollHeight > e.clientHeight + 2) bad.push('не влезло: ' + e.textContent.slice(0, 30)); else if (e.style.overflowWrap === 'anywhere') bad.push('разорвано слово: ' + e.textContent.slice(0, 30));
   for (const e of root.querySelectorAll('.card,.o,.g,.sc li,.cgt,.door,.nom>div,.jk,.btn,.pt,.ovw')) { if (e.scrollWidth > e.clientWidth + 2 || e.scrollHeight > e.clientHeight + 2) if (!e.matches('.door.ice')) bad.push('вылезло из рамки ' + e.className + ': ' + e.textContent.slice(0, 30)); }
@@ -24,7 +25,7 @@ const check = () => { // координаты сцены 1920×1080
   await new Promise(r => srv.listening ? r() : srv.on('listening', r)); const url = `http://localhost:${srv.address().port}/index.html?broker=none&tv`;
   const b = await chromium.launch({ channel: 'chrome' }); let total = 0;
   await Promise.all(sizes.map(async sz => {
-    const [w, h] = sz.split('x').map(Number), c = await b.newContext({ viewport: { width: w, height: h } }), p = await c.newPage(); p.on('pageerror', e => { total++; console.log(sz, 'ОШИБКА', e.message); });
+    const [w, h] = sz.split('x').map(Number), c = await b.newContext({ viewport: { width: w, height: h } }), p = await c.newPage(); p.on('response', r => { if (r.status() >= 400) { total++; console.log(sz, 'НЕ ЗАГРУЗИЛОСЬ', r.url()); } }); p.on('pageerror', e => { total++; console.log(sz, 'ОШИБКА', e.message); });
     const res = [], shot = async n => { await p.evaluate(() => document.fonts.ready); await p.evaluate(() => document.getAnimations().forEach(a => { try { const t = a.effect.getComputedTiming(); if (a.animationName !== 'gone' && t.iterations !== Infinity) a.finish(); } catch (e) { } })); await p.waitForTimeout(120); const bad = await p.evaluate(check); total += bad.length; if (bad.length) res.push('  ' + n + ': ' + bad.slice(0, 6).join(' | ')); await p.screenshot({ path: `${out}/${sz}_${n}.jpg`, type: 'jpeg', quality: 80 }); };
     await p.goto(url); await p.waitForTimeout(3500); await shot('00menu'); for (const o of ['how', 'set', 'fresh', 'nofs']) { await p.evaluate(o => openOv(o), o); await shot('01' + o); } await p.evaluate(() => closeOv());
     await p.evaluate(N => { // вечер на придуманных часах прямо в странице

@@ -240,7 +240,7 @@ function ticker(f, ms) { try { const w = new Worker(URL.createObjectURL(new Blob
 
 (function init() {
   if (/Mobi|iPhone/.test(navigator.userAgent) && Math.min(screen.width, screen.height) < 560 && !Q.has('tv')) { location.replace('play.html'); return; }
-  layout(); wakeUI(); chrome_(); VG.currentTime = 3.6; VG.play().catch(() => $('#frost').classList.add('melt'));
+  preload(ARTS); layout(); wakeUI(); chrome_(); VG.currentTime = 3.6; VG.play().catch(() => $('#frost').classList.add('melt'));
   const room = ss.get('live'), s = [ls.get('save'), ss.get('demo')].find(x => x && x.S && x.S.room === room);
   if (room && s) { $('#frost').classList.add('melt'); openGame(s, false); } else { U.sel = SAVED() ? 'cont' : 'start'; menuSay(); render(); }
   document.fonts && document.fonts.ready.then(() => { $$('[data-fit]').forEach(e => e._sig = ''); render(); });

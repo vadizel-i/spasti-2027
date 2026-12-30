@@ -95,7 +95,7 @@ function r4quiz(E, S, open) {
 }
 function r4doors(E, S, open) {
   const c = S.D.cur;
-  return wrap('dr' + S.D.i, 'drs', `${head(open ? (c.dead.length ? (c.dead.length > 1 ? 'Замёрзли!' : 'Есть ледышка!') : 'Никого не задело') : 'Прячьтесь!', open ? `<span class="lbl">${c.self ? '2026-й сам выбрал, что заморозить:' : 'Лёд пришёл сюда:'} ${DOORS[c.ice][1].toLowerCase()}</span>` : `${c.run.map(i => av(i)).join('')} <span class="lbl">${c.run.length > 1 ? 'ищут' : 'ищет'} укрытие. ${E.act().some(i => !c.run.includes(i)) ? 'Остальные решают' : '2026-й решает'}, что заморозить</span>`)}<div class="doors">${DOORS.map(([g, t], i) => `<div class="door ${open && c.ice === i ? 'ice' : ''}"><span class="dg">${g}</span><b>${t}</b><p class="vs">${open ? c.run.filter(x => c.door[x] === i).map(x => av(x, c.dead.includes(x) ? 'gho' : '')).join('') : ''}</p>${open && c.ice === i ? '<video data-keep src="media/frost.mp4" muted autoplay playsinline></video>' : ''}</div>`).join('')}</div>${open ? '' : strip(E.act(), i => c.run.includes(i) ? c.door[i] !== undefined : c.frz[i] !== undefined, true, 'решили')}`);
+  return wrap('dr' + S.D.i, 'drs', `${head(open ? (c.dead.length ? (c.dead.length > 1 ? 'Замёрзли!' : 'Есть ледышка!') : 'Никого не задело') : 'Прячьтесь!', open ? `<span class="lbl">${c.self ? '2026-й сам выбрал, что заморозить:' : 'Лёд пришёл сюда:'} ${DOORS[c.ice][1].toLowerCase()}</span>` : `${c.run.map(i => av(i)).join('')} <span class="lbl">${c.run.length > 1 ? 'ищут' : 'ищет'} укрытие. ${E.act().some(i => !c.run.includes(i)) ? 'Остальные решают' : '2026-й решает'}, что заморозить</span>`)}<div class="doors">${DOORS.map(([g, t], i) => `<div class="door ${open && c.ice === i ? 'ice' : ''}"><img class="dg" src="${ART('door-' + (i + 1))}" alt="${g}"><b>${t}</b><p class="vs">${open ? c.run.filter(x => c.door[x] === i).map(x => av(x, c.dead.includes(x) ? 'gho' : '')).join('') : ''}</p>${open && c.ice === i ? '<video data-keep src="media/frost.mp4" muted autoplay playsinline></video>' : ''}</div>`).join('')}</div>${open ? '' : strip(E.act(), i => c.run.includes(i) ? c.door[i] !== undefined : c.frz[i] !== undefined, true, 'решили')}`);
 }
 function track(E, S) {
   const d = S.D, L = d.lane || Object.keys(d.pos), max = 9, c = d.cur || {};
@@ -110,7 +110,7 @@ function r4blitz(E, S, open) {
 const MENU = [
   { id: 'start', t: 'Начать вечер', s: 'Комната, QR-код и все в сборе', say: 'Полночь отменяется. Я разобрал часы.', lv: 1 },
   { id: 'cont', t: 'Продолжить', s: '', say: 'Опять вы. А я уже почти всё спрятал.', lv: 2 },
-  { id: 'demo', t: 'Репетиция', s: 'С ботами. Можно зайти с телефона', say: 'Боты? С ботами я договорюсь.', lv: 0 },
+  { id: 'demo', t: 'Репетиция', s: 'Боты и пара ваших телефонов', say: 'Боты? С ботами я договорюсь.', lv: 0 },
   { id: 'how', t: 'Как играть', s: 'Пять раундов за минуту', say: 'Инструкция? Нет никакой инструкции!', lv: 3 },
   { id: 'set', t: 'Настройки', s: 'Звук, длина, раунды, края экрана', say: 'Не крутите там ничего. Это несущее.', lv: 2 }
 ];
