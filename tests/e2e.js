@@ -18,7 +18,7 @@ const monkey = () => { // жмёт то, что видит, как обычны�
 };
 (async () => {
   await new Promise(r => srv.listening ? r() : srv.on('listening', r));
-  const base = `http://localhost:${srv.address().port}/`, b = await chromium.launch({ channel: 'chrome' }), errs = [], t0 = Date.now(), T = m => console.log(((Date.now() - t0) / 1000).toFixed(0).padStart(4) + 'с ' + m);
+  const base = process.env.SITE || `http://localhost:${srv.address().port}/`, b = await chromium.launch({ channel: 'chrome' }), errs = [], t0 = Date.now(), T = m => console.log(((Date.now() - t0) / 1000).toFixed(0).padStart(4) + 'с ' + m);
   const loss = +process.env.LOSS || 0, lossy = p => loss && p.on('load', () => p.evaluate(l => { const o = Net.prototype.recv; Net.prototype.recv = function (...a) { if (Math.random() < l) return; return o.apply(this, a); }; }, loss).catch(() => { })); // LOSS=0.25 теряет каждое четвёртое сообщение
   const hook = (p, w) => { lossy(p); return p.on('crash', () => T('!!! вкладка упала: ' + w)) && p.on('pageerror', e => errs.push(w + ': ' + e.message + (e.stack || '').split('\n')[1])); };
   const c = await b.newContext({ viewport: { width: 1280, height: 720 } }), tv = await c.newPage(); hook(tv, 'ТВ');

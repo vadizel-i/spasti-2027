@@ -171,7 +171,7 @@ function render() {
   const scene = game ? ph === 'inter' ? 'back' : end ? 'done' : '' : U.sel, mp = !game && U.sel === 'cont' && sv ? sv.S.done : has;
   if (!document.body.classList.contains('round')) morph($('#tower'), towerSVG({ parts: mp, scene, point: game ? null : 38 + (items.findIndex(m => m.id === U.sel) * 92 / (items.length - 1)), clock, fresh: ph === 'inter' ? S.D.part : 0 }));
   const lv = game ? (end ? 5 : Math.min(4, done.length)) : MENU.find(m => m.id === U.sel).lv;
-  morph($('#y26'), `<div class="ych">${y26SVG(lv)}</div>${U.say && !U.ov ? `<p class="bub ${game && ph !== 'lobby' ? 'fade' : ''}" data-k="${U.sayN}">${esc(U.say)}</p>` : ''}`);
+  morph($('#y26'), `<div class="ych">${y26SVG(lv)}</div>${U.say && !U.ov && !(ph === 'lobby' && game && TV.E.act().length < MIN_PLAYERS) ? `<p class="bub ${game && ph !== 'lobby' ? 'fade' : ''}" data-k="${U.sayN}">${esc(U.say)}</p>` : ''}`);
   const svs = sv ? `${pl(sv.S.ord.length, 'гость', 'гостя', 'гостей')}, ${sv.S.started ? 'деталей на месте: ' + sv.S.done.length : 'ещё в лобби'}` : '';
   morph($('#scr'), game ? (SCREENS[ph] ? SCREENS[ph](E, S) : '') : menuHTML(items, U.sel, svs));
   morph($('#ov'), U.ov ? `<div class="ovb" data-k="${U.ov}">${OV[U.ov](CFG, E)}</div>` : '');

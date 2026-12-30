@@ -34,7 +34,7 @@ const check = () => { // координаты сцены 1920×1080
       window.step = (ms, bots = true) => { const till = t + ms; while (t < till) { t += 100; E.tick(); if (bots) TV.bots.tick(); } }; window.redraw = () => { foc = null; render(); fitText(); };
       window.nextPhase = () => { const k = E.S.k; let g = 0; if (E.S.ph === 'inter') { for (let i = 0; i < 3; i++) { const q = E.S.ord[i], m = E.p(q).ms.find(x => !x.st); if (m && E.S.pi < 3) E.do(q, { a: 'm.done', m: m.m, who: E.S.ord[(i + 3) % E.S.ord.length] }); } E.do('TV', { a: 'c.next', k }); } while (E.S.k === k && g++ < 9000) step(100); return E.S.ph; };
     }, N);
-    await p.evaluate(() => redraw()); await shot('02lobby'); await p.evaluate(() => { TV.E.do('TV', { a: 'c.start' }); });
+    for (const [i, n] of [[0, '02empty'], [1, '02one'], [99, '02lobby']]) { await p.evaluate(i => { window._o = window._o || TV.E.S.ord; TV.E.S.ord = _o.slice(0, i); redraw(); }, i); await shot(n); } await p.evaluate(() => { TV.E.do('TV', { a: 'c.start' }); });
     const seen = {}; let i = 3, guard = 0, ph = 'rules';
     while (ph !== 'title' && guard++ < 260) {
       const id = await p.evaluate(() => { const S = TV.E.S; return S.ph + (S.ph === 'rules' ? S.round : S.ph === 'inter' ? S.pi : S.ph.startsWith('f.') && S.D.L ? S.D.L.type : ''); });
