@@ -124,7 +124,7 @@ const HOST = {
     if (m.t === 'act') {
       if (!(m.n in d.acts)) {
         let r = {}; const a = m.a || {};
-        if (a.a === 'join') { const old = E.S.ord.find(i => E.p(i).dev === m.d && E.nm(i) === clean(a.name, LIM.name)); r = old ? { id: old } : E.join(m.d, a.name, a.av); }
+        if (a.a === 'join') { const old = E.S.ord.find(i => E.p(i).dev === m.d && E.nm(i) === clean(a.name, LIM.name)); r = old ? { id: old } : E.join(m.d, a.name, a.av); if (r.id && !old && E.S.demo && E.S.ph === 'lobby' && !Q.get('bots')) for (const i of E.S.ord.filter(i => E.p(i).bot).reverse()) if (E.S.ord.length > 4) E.kick(i); } // на репетицию пришли люди: хватит четверых
         else if (a.a === 'claim') r = E.claim(m.d, a.id);
         else { const p = E.p(m.p); if (p && p.dev === m.d && E.do(m.p, a) === 'no') r = { no: 1 }; }
         d.acts[m.n] = r; const ks = Object.keys(d.acts); if (ks.length > 80) for (const k of ks.slice(0, 30)) delete d.acts[k];

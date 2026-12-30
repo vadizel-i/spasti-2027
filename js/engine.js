@@ -50,7 +50,8 @@ class Engine {
   toast(txt) { this.S.toast = { txt, n: ((this.S.toast || {}).n || 0) + 1 }; this.dirty = true; }
 
   // ---------- время ----------
-  sec(s) { return Math.max(s > 3 ? 4000 : 1500, s * 1000 * (this.S.cfg.len === 'short' ? .7 : 1) * (this.S.demo ? .35 : 1)); }
+  fast() { return this.S.demo && !this.S.ord.some(i => !this.p(i).bot); } // ускоряемся, только если играют одни боты
+  sec(s) { return Math.max(s > 3 ? 4000 : 1500, s * 1000 * (this.S.cfg.len === 'short' ? .7 : 1) * (this.fast() ? .35 : 1)); }
   go(ph, s, raw) { const S = this.S, n = this.now(); S.ph = ph; S.k++; S.dur = s ? (raw ? s * 1000 : this.sec(s)) : 0; S.T = { start: n, end: s ? n + S.dur : 0 }; this.goAt = n; /* S.T сдвигается при паузах, goAt нет */ if (S.paused) S.paused = n; this.dirty = true; this.fx('phase', ph); }
   left() { const S = this.S; return S.T.end ? Math.max(0, S.T.end - (S.paused || this.now())) : null; }
   pause(on) { const S = this.S, n = this.now(); if (on === !!S.paused) return; if (on) S.paused = n; else { this.shift(n - S.paused); S.paused = 0; } this.dirty = true; }
@@ -90,7 +91,7 @@ class Engine {
     this.go('rules', hurry ? 10 : 40, hurry); S.D.ok = {};
   }
   startRound() { const r = this.S.round; this.S.D = { gain: {} }; ({ 1: r1init, 2: r2init, 3: r3init, 4: r4init, 5: f_init }[r])(this); }
-  endRound() { const S = this.S; if (!S.done.includes(S.round)) S.done.push(S.round); const gain = S.D.gain || {}; S.ord.forEach(i => this.refill(i)); S.D = { gain, part: S.round }; this.go('inter', S.demo && !S.ord.some(i => !this.p(i).bot) ? 20 : 0); this.fx('part'); }
+  endRound() { const S = this.S; if (!S.done.includes(S.round)) S.done.push(S.round); const gain = S.D.gain || {}; S.ord.forEach(i => this.refill(i)); S.D = { gain, part: S.round }; this.go('inter', this.fast() ? 20 : 0); this.fx('part'); }
   goCount() { const S = this.S; if (S.demo || !S.midnight || S.midnight < this.now()) { S.midnight = this.now() + 20000; S.fake = true; } S.D = {}; this.go('count'); }
   showMid() { const S = this.S; if (!S.demo && !S.fake && S.midnight > this.now()) S.real = S.midnight; S.midnight = this.now() + 13000; S.fake = true; S.D = {}; S.paused = 0; this.go('count'); }
   canMid() { const S = this.S; return S.demo || (S.ph === 'count' && !S.fake && S.midnight - this.now() > 10 * 60e3); }
@@ -312,7 +313,7 @@ function f_next(E) {
   const d = Dat(E), S = E.S; d.li++; if (d.li >= d.locks.length) { if (!S.done.includes(5)) S.done.push(5); E.go('f.won', 16); return E.fx('win'); }
   const type = d.locks[d.li], left = d.locks.length - d.li; d.L = { type, hints: 0, who: E.act() };
   const base = 210 * (S.demo ? .35 : 1), lim = clamp(Math.min(base, E.budget() / 1000 / left - 8), 15, base), r = lim / 210; d.L.r = r;
-  ({ 1: f1make, 2: f2make, 3: f3make, 4: f4make })[type](E); E.go('f.lock', lim, true); S.T.hint = E.now() + 75000 * r; if (type === 3) f3ask(E);
+  ({ 1: f1make, 2: f2make, 3: f3make, 4: f4make })[type](E); E.go('f.lock', lim, true); if (S.demo && !E.fast() && type < 3) E.toast('Репетиция: боты молчат, подсказки придут сами'); S.T.hint = E.now() + 75000 * r; if (type === 3) f3ask(E);
 }
 function f_solved(E, self) { const d = Dat(E); d.L.open = self ? 'self' : 'auto'; if (self) d.self++; E.go('f.open', d.L.r < .3 && !E.S.demo ? 3 : 7, true); E.fx('unlock'); }
 function f_hint(E) { const L = Dat(E).L, max = { 1: (L.seq || []).length, 2: (L.code || []).length, 3: 1, 4: 0 }[L.type]; if (L.hints >= max) return false; L.hints++; if (L.type === 1) L.at = Math.max(L.at, 0); E.dirty = true; E.fx('hint'); return true; }
@@ -329,7 +330,7 @@ function f2deal(E) {
   if (!h.length) return; L.rule.forEach((_, i) => L.half[h[i % h.length]].push([i, 0])); const sh = n % h.length === 0 ? 1 : 0; L.rule.forEach((_, i) => L.half[h[(n + i + sh) % h.length]].push([i, 1]));
 }
 function f3make(E) { const d = Dat(E), L = d.L; L.q = d.mem.slice(); L.good = 0; L.tries = 0; L.need = Math.min(3, L.q.length); }
-function f3ask(E) { const L = Dat(E).L, S = E.S; L.cur = L.q.shift(); L.opts = shuf([L.cur.pid, ...shuf(S.ord.filter(i => i !== L.cur.pid)).slice(0, 3)]); L.v = {}; L.show = null; L.hints = 0; L.n = (L.n || 0) + 1; S.T.q = E.now() + Math.max(8000, 30000 * (S.demo ? .4 : 1) * Math.min(1, L.r * (S.demo ? 3 : 1))); S.T.show = 0; E.dirty = true; }
+function f3ask(E) { const L = Dat(E).L, S = E.S; L.cur = L.q.shift(); L.opts = shuf([L.cur.pid, ...shuf(S.ord.filter(i => i !== L.cur.pid)).slice(0, 3)]); L.v = {}; L.show = null; L.hints = 0; L.n = (L.n || 0) + 1; S.T.q = E.now() + Math.max(8000, 30000 * (E.fast() ? .4 : 1) * Math.min(1, L.r * (S.demo ? 3 : 1))); S.T.show = 0; E.dirty = true; }
 const f3voters = E => E.act().filter(i => i !== Dat(E).L.cur.pid);
 function f4make(E) { Dat(E).L.hold = {}; }
 const f4in = E => { const L = Dat(E).L, n = E.now(); return E.act().filter(i => L.hold[i] && n - L.hold[i] < 2000); };
@@ -345,7 +346,7 @@ PH['f.lock'] = {
       const w = f3voters(E);
       if (n >= S.T.q || (w.length && w.every(i => L.v[i] !== undefined))) {
         const t = topv(Object.fromEntries(Object.entries(L.v).map(([i, x]) => [i, L.opts.indexOf(x)]))), ok = t.who.length === 1 && L.opts[t.who[0]] === L.cur.pid;
-        L.show = { ok, none: !t.max }; if (ok) L.good++; else L.q.push(L.cur); S.T.show = n + (S.demo ? 2500 : 4500); E.fx(ok ? 'good' : 'bad'); E.dirty = true;
+        L.show = { ok, none: !t.max }; if (ok) L.good++; else L.q.push(L.cur); S.T.show = n + (E.fast() ? 2500 : 4500); E.fx(ok ? 'good' : 'bad'); E.dirty = true;
       }
     }
     if (L.type === 4) {
