@@ -49,6 +49,7 @@ em.pl{font-style:normal;font-weight:800;color:var(--mand);margin-left:.3em;anima
 .pt{position:relative;text-align:left;padding:15px 34px 17px;border-radius:20px;background:linear-gradient(180deg,#1b5a68,#0f3d49);box-shadow:inset 0 0 0 3px #f7dfa566,0 8px 0 #06202a;transition:transform .25s cubic-bezier(.2,1.4,.4,1),background .2s;transform-origin:0 50%}
 .pt b{display:block;font:400 54px/1.1 var(--disp);color:var(--champ)}.pt span{display:block;font-size:38px;line-height:1.15;color:var(--ice)}
 .pt.on{transform:translateX(-46px) scale(1.05);background:linear-gradient(180deg,#ffa55c,#f0752a);box-shadow:inset 0 0 0 4px #fff2cf,0 10px 0 #7c3812}.pt.on b{color:#2a1105}.pt.on span{color:#40200c;font-weight:600}
+.menu .n5{gap:14px}.n5 .pt{padding:8px 34px 11px}.n5 .pt b{font-size:48px}.n5 .pt span{line-height:1.1}
 /* кнопки */
 .btn{padding:16px 38px 19px;border-radius:18px;font-size:44px;font-weight:650;line-height:1.15;background:linear-gradient(180deg,#1b5a68,#0f3d49);box-shadow:inset 0 0 0 3px #f7dfa566,0 7px 0 #06202a;color:var(--champ)}
 .btn.hot{background:linear-gradient(180deg,#ffa55c,#f0752a);color:#2a1105;box-shadow:inset 0 0 0 3px #ffd9a8,0 7px 0 #7c3812}

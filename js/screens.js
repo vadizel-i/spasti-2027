@@ -115,7 +115,7 @@ const MENU = [
   { id: 'set', t: 'Настройки', s: 'Звук, длина, раунды, края экрана', say: 'Не крутите там ничего. Это несущее.', lv: 2 }
 ];
 function menuHTML(items, sel, saved) {
-  return `<section class="menu" data-k="menu"><h1><small>Спасти</small>2027-й</h1><nav>${items.map((m, i) => `<button data-f data-menu="${m.id}" class="pt ${m.id === sel ? 'on' : ''}" style="--i:${i}"><b>${m.t}</b><span>${m.id === 'cont' && saved ? saved : m.s}</span></button>`).join('')}</nav></section>`;
+  return `<section class="menu" data-k="menu"><h1><small>Спасти</small>2027-й</h1><nav class="n${items.length}">${items.map((m, i) => `<button data-f data-menu="${m.id}" class="pt ${m.id === sel ? 'on' : ''}" style="--i:${i}"><b>${m.t}</b><span>${m.id === 'cont' && saved ? saved : m.s}</span></button>`).join('')}</nav></section>`;
 }
 const OV = {
   how: () => `<div class="ovw how"><h2>Как играть</h2><p class="lead">2026-й разобрал куранты, чтобы полночь не наступила. Каждый раунд возвращает одну деталь.</p><div class="hw">${[1, 2, 3, 4, 5].map(r => `<div><i>${PARTI[r]}</i><b>${RULES[r].n}</b><p>${{ 1: 'Два факта честных, один выдуман. Найдите чужую ложь.', 2: 'Подсказка одного, стрелки всей команды. Поймайте цель на шкале.', 3: 'Двое дописывают одну фразу. Смешнее та, за которую голоса.', 4: 'Ошиблись в вопросе? Прячьтесь, пока укрытие не заморозили.', 5: 'Одна команда и четыре замка. Экраны не показывать, говорить вслух.' }[r]}</p></div>`).join('')}</div><div class="row">${btn('close', 'Понятно', { first: 1, c: 'hot' })}</div></div>`,
