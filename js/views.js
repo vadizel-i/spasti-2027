@@ -5,7 +5,7 @@ function viewFor(E, id) {
     k: S.k, ph: S.ph, left: E.left(), dur: S.dur, paused: !!S.paused, demo: S.demo,
     me: { id, name: p.name, av: p.av, score: p.score, rest: p.rest, cap }, pair: q,
     people: S.ord.map(i => ({ id: i, name: E.nm(i), av: E.p(i).av, off: !E.active(i) })),
-    ms: S.started ? p.ms.map(m => ({ m: m.m, t: MISS[m.m], st: m.st, who: m.who ? E.tag(m.who) : '' })) : [], scr: null
+    ms: S.started && S.ph !== 'title' ? p.ms.map(m => ({ m: m.m, t: MISS[m.m], st: m.st, who: m.who ? E.tag(m.who) : '' })) : [], scr: null
   };
   if (cap) v.cap = capView(E);
   if (S.ph !== 'lobby' && p.rest) { v.scr = { t: 'info', h: 'Ты отдыхаешь', s: 'Игра идёт дальше без тебя. Возвращайся, когда захочешь.', rest: 1 }; return v; }
@@ -29,18 +29,21 @@ function capView(E) {
 }
 const gainLine = (g, id) => g && g[id] ? '+' + isk(g[id]) : '';
 const LOOK = 'Смотри на большой экран';
+// Правила только про то, что будет: без пар не говорим о парах, втроём не говорим о соперниках.
+const rulesOf = (E, r) => RULES[r].g.map((x, i) => r === 1 && i === 2 && !E.act().some(p => E.pair(p)) ? '' : r === 2 && i === 2 && E.act().length < 4 ? 'Вас мало, поэтому вы все в одной команде.' : x).filter(Boolean);
+const teamOf = (d, id) => d.one || d.team[id] === undefined ? '' : 'Твоя команда: ' + TEAM[d.team[id]];
 const SCR = {
   lobby: (E, id) => ({ t: 'lobby', n: E.S.ord.length }),
-  rules: (E, id, c, d) => ({ t: 'ok', h: RULES[E.S.round].n, s: RULES[E.S.round].g, sent: !!d.ok[id], a: 'ok', b: 'Понятно' }),
+  rules: (E, id, c, d) => ({ t: 'ok', h: RULES[E.S.round].n, s: rulesOf(E, E.S.round), sent: !!d.ok[id], a: 'ok', b: 'Понятно' }),
   inter: (E, id, c, d) => ({ t: 'info', h: gainLine(d.gain, id) || 'Перерыв', s: d.gain && d.gain[id] ? 'за этот раунд. Всего: ' + isk(E.p(id).score) : 'Всего: ' + isk(E.p(id).score), sub: 'Самое время выполнить тайную миссию.' }),
   'r1.write': (E, id, c, d) => ({ t: 'text', a: 'facts', h: 'Две правды и ложь о твоём 2026-м', f: [{ l: 'Правда', max: LIM.fact }, { l: 'Ещё правда', max: LIM.fact }, { l: 'Ложь', max: LIM.fact, bad: 1 }], hints: HINTS, sent: !!d.sets[id], val: d.sets[id] && d.sets[id].raw }),
   'r1.vote': (E, id, c) => {
     if (id === c.pid) return { t: 'info', h: 'Это про тебя', s: 'Сделай честное лицо. Каждый обманутый принесёт тебе искру.' };
     if (id === E.pair(c.pid)) return { t: 'num', a: 'guess', h: 'Сколько человек ошибётся?', s: E.tag(c.pid) + ' с тобой в паре, поэтому ложь ты не угадываешь. Точный ответ: 2 искры.', n: r1voters(E).length, sel: c.guess[id] };
-    return { t: 'pick', a: 'vote', h: 'Что здесь ложь?', s: E.tag(c.pid), o: c.opts.map(x => x.t), sel: c.votes[id] };
+    return { t: 'pick', a: 'vote', h: 'Что здесь ложь?', s: E.tag(c.pid), ab: 1, o: c.opts.map(x => x.t), sel: c.votes[id] };
   },
   'r1.reveal': (E, id, c) => id === c.pid ? { t: 'info', h: c.wrong ? 'Обманутых: ' + c.wrong : 'Никто не поверил', s: gainLine(c.gain, id) } : { t: 'info', h: c.gain[id] ? 'Точно!' : c.votes[id] !== undefined ? 'Тебя провели' : c.guess[id] !== undefined ? 'Мимо' : LOOK, s: gainLine(c.gain, id), good: !!c.gain[id] },
-  'r2.clue': (E, id, c, d) => id === c.pid ? { t: 'clue', a: 'clue', h: 'Дай подсказку к отметке', spec: c.spec, target: c.target, s: 'Одно слово или короткая фраза. Числа нельзя.', max: LIM.clue, sent: !!c.clue, val: c.clue } : { t: 'info', h: d.team[id] === c.team ? 'Сейчас будет подсказка' : 'Соперники думают', s: E.tag(c.pid) + ' видит цель и подбирает слова.' },
+  'r2.clue': (E, id, c, d) => id === c.pid ? { t: 'clue', a: 'clue', h: 'Дай подсказку к отметке', spec: c.spec, target: c.target, s: 'Одно слово или короткая фраза. Числа нельзя.', sub: teamOf(d, id), max: LIM.clue, sent: !!c.clue, val: c.clue } : { t: 'info', h: d.team[id] === c.team ? 'Сейчас будет подсказка' : 'Соперники думают', s: E.tag(c.pid) + ' видит цель и подбирает слова.', sub: teamOf(d, id) },
   'r2.guess': (E, id, c, d) => id === c.pid ? { t: 'info', h: 'Молчи и не подглядывай', s: 'Твоя подсказка: «' + c.clue + '»', spec: c.spec, target: c.target } : d.team[id] === c.team ? { t: 'dial', a: 'arrow', h: '«' + c.clue + '»', spec: c.spec, val: c.arrows[id], ready: !!c.ready[id] } : { t: 'info', h: '«' + c.clue + '»', s: 'Соперники двигают стрелки. Скоро спросим, куда они промахнутся.', spec: c.spec },
   'r2.bet': (E, id, c, d) => r2opp(E).includes(id) ? { t: 'pick', a: 'bet', h: 'Где на самом деле цель?', s: '«' + c.clue + '» · ' + c.spec.join(' ↔ '), o: ['Левее стрелки', 'Прямо в точку', 'Правее стрелки'], vals: ['l', 'hit', 'r'], sel: c.bet[id] === undefined ? undefined : ['l', 'hit', 'r'].indexOf(c.bet[id]) } : { t: 'info', h: 'Соперники делают ставку', s: 'Держи лицо.' },
   'r2.reveal': (E, id, c) => ({ t: 'info', h: gainLine(c.gain, id) || (c.pts ? LOOK : 'Не на той волне'), s: 'Промах: ' + Math.round(c.df), good: !!c.gain[id] }),

@@ -19,21 +19,22 @@ const hi = () => A.net && A.net.send('h', { t: 'hi', d: A.dev, e: A.st ? A.st.e 
 function on(t, m) {
   A.pong = now();
   if (m.t === 'tv') return hi(); if (m.t === 'pong') return draw();
-  if (m.t === 'ack') { const x = A.q.find(q => q.n === m.n); A.q = A.q.filter(q => q.n !== m.n); if (x && x.cb) x.cb(m.r || {}); return; }
+  if (m.t === 'ack') { const x = A.q.find(q => q.n === m.n); A.q = A.q.filter(q => q.n !== m.n); if (x && x.cb) x.cb(m.r || {}); else if (x && m.r && m.r.no) { delete A.opt[x.key]; if (A.auto === x.key) A.auto = null; draw(); } return; } // телевизор не принял ответ: снова даём ответить
   if (m.t === 'st') {
     if (!A.st || m.e > A.st.e || (m.e === A.st.e && m.v >= A.st.v)) {
       const v0 = view(), k0 = v0 && v0.k, n0 = A.st ? A.st.views.length : 0; A.st = m; A.end = {}; m.views.forEach(v => { if (v.left !== null) A.end[v.me.id] = now() + v.left; if (v.scr && v.scr.t === 'count') A.mid = now() + v.scr.ms; });
       if (A.cur >= m.views.length) A.cur = 0; const v = view();
-      if (v && v.k !== k0) { A.pad = ''; if (m.views.length > 1 && n0) { const i = m.views.findIndex(needs); if (i >= 0) { A.cur = i; A.cover = true; } } if (m.views.some(needs) && navigator.vibrate) try { navigator.vibrate(60); } catch (e) { } A.holdOn = false; if (A.sheet === 'cap') A.sheet = null; }
+      if (v && v.k !== k0) { A.pad = ''; if (m.views.length > 1 && n0) { const i = m.views.findIndex(needs); if (i >= 0) { A.cur = i; A.cover = true; } } if (m.views.some(needs) && navigator.vibrate) try { navigator.vibrate(60); } catch (e) { } clearInterval(A.ht); A.holdOn = false; if (A.sheet === 'cap') A.sheet = null; }
       if (v && v.scr.bad !== A.badN) { if (A.badN !== undefined) { A.pad = ''; if (navigator.vibrate && v.scr.bad) try { navigator.vibrate([40, 40, 90]); } catch (e) { } } A.badN = v.scr.bad; }
       draw();
     }
     A.net.send('h', { t: 'got', d: A.dev, e: m.e, v: m.v });
   }
 }
-function send(a, cb, pid) { const v = view(), x = { n: A.dev.slice(0, 4) + now().toString(36) + (A.n++), m: { t: 'act', d: A.dev, p: pid || (v && v.me.id), a: { k: v && v.k, ...a } }, cb, at: 0, tr: 0 }; A.q.push(x); pump(); }
+function send(a, cb, pid) { const v = view(), x = { n: A.dev.slice(0, 4) + now().toString(36) + (A.n++), m: { t: 'act', d: A.dev, p: pid || (v && v.me.id), a: { k: v && v.k, ...a } }, cb, key: v && key(v), at: 0, tr: 0 }; A.q.push(x); pump(); }
 function pump() { const n = now(); for (const x of A.q) if (n - x.at > Math.min(4000, 900 + x.tr * 500)) { x.at = n; x.tr++; A.net.send('h', { ...x.m, n: x.n }); } A.q = A.q.filter(x => x.tr < 40); }
 const soft = (a, pid) => { const v = view(); A.net.send('h', { t: 'soft', d: A.dev, p: pid || v.me.id, a: { k: v.k, ...a } }); };
+const lat = s => s.toUpperCase().replace(/[АВСЕНКМРТХ]/g, c => 'ABCEHKMPTX'['АВСЕНКМРТХ'.indexOf(c)]).replace(/[^A-Z0-9]/g, ''); // код часто набирают русскими буквами
 const view = () => A.st && A.st.views[A.cur];
 function needs(v) { const s = v.scr; if (!s || v.paused) return false; if (['text', 'ok', 'clue'].includes(s.t)) return !s.sent; if (['pick', 'num', 'doors', 'tf', 'who'].includes(s.t)) return s.sel === undefined; if (s.t === 'dial') return !s.ready; if (s.t === 'lever') return !s.down; return s.t === 'code' || s.t === 'hold'; }
 
@@ -43,7 +44,7 @@ const key = v => v.k + '.' + v.me.id + (v.scr && v.scr.n && v.scr.t === 'who' ? 
 const sel = v => A.opt[key(v)] !== undefined ? A.opt[key(v)] : v.scr.sel;
 function draw() {
   const st = A.st, v = view(); let h;
-  if (!A.room) h = `<section class="c" data-k="room"><h1>Спасти 2027-й</h1><p>Введи код с большого экрана</p><input id="room" class="code" maxlength="5" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="•••••">${B('room', 'Войти', 'hot')}</section>`;
+  if (!A.room) h = `<section class="c" data-k="room"><h1>Спасти 2027-й</h1><p>Введи код с большого экрана</p><input id="room" class="code" maxlength="5" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="•••••">${A.rerr ? `<p class="err">${A.rerr}</p>` : ''}${B('room', 'Войти', 'hot')}</section>`;
   else if (!st) h = `<section class="c" data-k="wait"><div class="ld"><i></i></div><h1>Ищу телевизор</h1><p>Комната ${esc(A.room)}. ${A.up ? 'Интернет есть, жду ответа большого экрана.' : 'Подключаюсь…'}</p>${now() - (A.t0 || 0) > 12000 ? `<p>Долго? Проверь, что на телевизоре тот же код, или переключись между Wi-Fi и мобильным интернетом.</p>${B('newroom', 'Другой код')}` : ''}</section>`;
   else if (!v || A.join.open) h = joinScr(st, !!v);
   else if (A.cover && st.views.length > 1) h = `<section class="c cover" data-k="cov${v.me.id}"><p>Передай устройство</p><div class="huge">${v.me.av}</div><h1>${esc(v.me.name)}</h1>${B('uncover', 'Это я', 'hot')}</section>`;
@@ -71,8 +72,8 @@ const W = {
   lobby: (s, v) => { const o = v.people.filter(p => p.id !== v.me.id); return `<h1>Ты в игре!</h1><p>${o.length ? 'С кем ты пришёл? Вас разведут по разным командам.' : 'Жди остальных. Имена появятся здесь.'}</p><div class="ppl">${o.map(p => `<button data-a="pair" data-v="${p.id}" class="${(A.opt.pair !== undefined ? A.opt.pair : v.pair) === p.id ? 'on' : ''}">${p.av} ${esc(p.name)}</button>`).join('')}</div>${o.length ? '<p class="sub">Пришёл без пары? Ничего не нажимай.</p>' : ''}`; },
   ok: (s, v) => `<h1>${esc(s.h)}</h1>${listS(s.s)}${B('ok', s.sent || sel(v) !== undefined ? 'Ждём остальных' : s.b, s.sent || sel(v) !== undefined ? '' : 'hot', s.sent ? 'disabled' : '')}`,
   text: (s, v) => { const ed = A.edit === key(v), done = (s.sent || A.opt[key(v)]) && !ed; return done ? `<div class="inf"><h1>Записано</h1>${(s.val || []).map(x => x ? `<p class="qt">${esc(x)}</p>` : '').join('')}${B('edit', 'Исправить')}</div>` : `<h1>${esc(s.h)}</h1>${s.f.map((f, i) => `<label class="${f.bad ? 'bad' : ''} ${f.q ? 'q' : ''}"><span>${esc(f.l)}</span><textarea data-i="${i}" maxlength="${f.max}" rows="2"></textarea></label>`).join('')}${B('text', 'Готово', 'hot')}${A.err ? `<p class="err">${esc(A.err)}</p>` : ''}${s.hints ? `<p class="sub">О чём? ${s.hints.map(esc).join(', ')}.</p>` : ''}`; },
-  clue: (s, v) => { const done = s.sent || A.opt[key(v)]; return done ? `<div class="inf"><h1>«${esc(s.val || '')}»</h1><p>Подсказка ушла на экран</p></div>` : `<h1>${esc(s.h)}</h1>${mini(s, s.target)}<textarea data-i="0" maxlength="${s.max}" rows="1" placeholder="Подсказка"></textarea>${B('clue', 'Отправить', 'hot')}<p class="sub">${esc(s.s)}</p>`; },
-  pick: (s, v) => `<h1 class="${s.h.length > 60 ? 'sm' : ''}">${esc(s.h)}</h1>${s.s ? `<p>${esc(s.s)}</p>` : ''}<div class="ops">${s.o.map((o, i) => `<button data-a="pick" data-v="${i}" class="${sel(v) === i ? 'on' : ''}" ${s.mine === i ? 'disabled' : ''}>${esc(o)}${s.mine === i ? '<small>это твоё</small>' : ''}</button>`).join('')}</div>`,
+  clue: (s, v) => { const done = s.sent || A.opt[key(v)]; return done ? `<div class="inf"><h1>«${esc(s.val || '')}»</h1><p>Подсказка ушла на экран</p></div>` : `<h1>${esc(s.h)}</h1>${mini(s, s.target)}<textarea data-i="0" maxlength="${s.max}" rows="1" placeholder="Подсказка"></textarea>${B('clue', 'Отправить', 'hot')}<p class="sub">${esc(s.s)}${s.sub ? '<br>' + esc(s.sub) : ''}</p>`; },
+  pick: (s, v) => `<h1 class="${s.h.length > 60 ? 'sm' : ''}">${esc(s.h)}</h1>${s.s ? `<p>${esc(s.s)}</p>` : ''}<div class="ops">${s.o.map((o, i) => `<button data-a="pick" data-v="${i}" class="${sel(v) === i ? 'on' : ''}" ${s.mine === i ? 'disabled' : ''}>${s.ab ? `<b class="ab">${'АБВ'[i]}</b>` : ''}${esc(o)}${s.mine === i ? '<small>это твоё</small>' : ''}</button>`).join('')}</div>`,
   num: (s, v) => `<h1>${esc(s.h)}</h1><p>${esc(s.s)}</p><div class="nums">${[...Array(s.n + 1).keys()].map(i => `<button data-a="pick" data-v="${i}" class="${sel(v) === i ? 'on' : ''}">${i}</button>`).join('')}</div>`,
   dial: (s, v) => { const x = dv(v); return `<h1>${esc(s.h)}</h1><div id="gz">${gauge({ avg: x })}</div><div class="ends"><b>${esc(s.spec[0])}</b><b>${esc(s.spec[1])}</b></div><input type="range" id="rng" min="0" max="100" step="0.5" aria-label="Стрелка">${B('ready', s.ready || A.opt[key(v)] ? 'Готово. Ждём команду' : 'Готово', s.ready || A.opt[key(v)] ? '' : 'hot')}`; },
   doors: (s, v) => `<h1>${esc(s.h)}</h1><p>${esc(s.s)}</p><div class="drs ${s.ice ? 'ice' : ''}">${s.o.map((o, i) => `<button data-a="pick" data-v="${i}" class="${sel(v) === i ? 'on' : ''}"><span>${o[0]}</span>${esc(o[1])}</button>`).join('')}</div>`,
@@ -113,7 +114,7 @@ function submitText(auto) {
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-a]'); if (!b || b.disabled) return; const a = b.dataset.a, x = b.dataset.v, v = view(), s = v && v.scr; wlock();
   switch (a) {
-    case 'room': { const r = $('#room').value.toUpperCase().replace(/[^A-Z0-9]/g, ''); if (r.length === 5) { history.replaceState(null, '', location.pathname + '?r=' + r); connect(r); } return; }
+    case 'room': { const r = lat($('#room').value); A.rerr = r.length === 5 ? '' : 'В коде пять букв и цифр. Он под QR-кодом на телевизоре'; if (A.rerr) return draw(); { history.replaceState(null, '', location.pathname + '?r=' + r); connect(r); } return; }
     case 'newroom': A.net.close(); A.net = null; A.room = ''; A.st = null; return draw();
     case 'av': A.join.av = x; return draw();
     case 'join': { const n = $('#name').value.trim(), j = A.join; if (!n) { j.err = 'Напиши имя'; return draw(); } if (j.busy) return; j.busy = true; j.err = ''; if (!j.open) { ls.set('name', n); ls.set('av', j.av); } send({ a: 'join', name: n, av: j.av }, r => { j.busy = false; if (r.err) j.err = r.err; else { j.av = ''; j.open = false; } draw(); }); return draw(); }
@@ -138,7 +139,7 @@ document.addEventListener('click', e => {
   }
 });
 document.addEventListener('input', e => {
-  const v = view(), t = e.target; if (t.id === 'room') { t.value = t.value.toUpperCase(); return; } if (!v) return;
+  const v = view(), t = e.target; if (t.id === 'room') { t.value = lat(t.value); if (A.rerr) { A.rerr = ''; draw(); } return; } if (!v) return;
   if (t.tagName === 'TEXTAREA') { D['t' + key(v)] = $$('textarea', $('#app')).map(x => x.value); saveD(); return; }
   if (t.id === 'rng') { D['a' + key(v)] = +t.value; morph($('#gz'), gauge({ avg: +t.value })); if (A.opt[key(v)] || v.scr.ready) { delete A.opt[key(v)]; v.scr.ready = false; send({ a: 'ready', v: +t.value, on: false }); draw(); } clearTimeout(A.rt); const go = () => { A.ra = now(); soft({ a: 'arrow', v: +t.value }); }; if (now() - (A.ra || 0) > 220) go(); else A.rt = setTimeout(go, 220); }
 });

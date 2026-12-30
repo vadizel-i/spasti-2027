@@ -50,7 +50,7 @@ function moveFoc(dx, dy) {
   if (b) { setFoc(b); snd.move(); }
 }
 document.addEventListener('pointerover', e => { const b = e.target.closest && e.target.closest('[data-f]'); if (b && live().includes(b) && b !== foc) setFoc(b); });
-document.addEventListener('click', e => { const b = e.target.closest('[data-act],[data-menu]'); if (!b) return; snd.init(); if (b.dataset.menu) { U.sel = b.dataset.menu; return menu(b.dataset.menu); } act(b.dataset.act, b.dataset.v); });
+document.addEventListener('click', e => { const b = e.target.closest('[data-act],[data-menu]'); if (!b) return; snd.init(); if (b.dataset.menu) { U.sel = b.dataset.menu; return menu(b.dataset.menu); } if (b.dataset.act === 'next' && TV.E && TV.now() - (TV.E.goAt || 0) < 700) return; /* экран сменился сам под рукой */ act(b.dataset.act, b.dataset.v); });
 addEventListener('keydown', e => {
   if (e.ctrlKey || e.metaKey || e.altKey) return; snd.init(); const k = e.key;
   if (k === 'f' || k === 'F' || k === 'а' || k === 'А') { e.preventDefault(); if (!e.repeat) FS.toggle(); return; }
@@ -79,9 +79,9 @@ function act(a, v) {
     case 'close': if (U.back && U.view === 'game' && U.back === 'pause') { U.ov = 'pause'; U.back = null; foc = null; return render(); } return closeOv();
     case 'fresh': closeOv(); return newGame(false);
     case 'resume': if (U.own) { E.pause(false); U.own = false; } return closeOv();
-    case 'qr': return openOv('qr'); case 'sets': return openOv('set'); case 'askskip': return openOv('skip');
+    case 'qr': return openOv('qr'); case 'sets': return openOv('set'); case 'askskip': return openOv('skip'); case 'askmid': return openOv('mid');
     case 'quit': return quit();
-    case 'next': case 'final': case 'mid': return c('c.' + a);
+    case 'mid': closeOv(); return c('c.mid'); case 'next': case 'final': return c('c.' + a);
     case 'skip': closeOv(); return c('c.skip'); case 'plus': return c('c.plus');
     case 'pause': return E.S.paused ? (E.pause(false), U.own = false, render()) : openOv('pause');
     case 'vol': CFG.vol = +v; snd.setVol(CFG.vol); snd.in(); break;
@@ -126,7 +126,7 @@ const HOST = {
         let r = {}; const a = m.a || {};
         if (a.a === 'join') { const old = E.S.ord.find(i => E.p(i).dev === m.d && E.nm(i) === clean(a.name, LIM.name)); r = old ? { id: old } : E.join(m.d, a.name, a.av); }
         else if (a.a === 'claim') r = E.claim(m.d, a.id);
-        else { const p = E.p(m.p); if (p && p.dev === m.d) E.do(m.p, a); }
+        else { const p = E.p(m.p); if (p && p.dev === m.d && E.do(m.p, a) === 'no') r = { no: 1 }; }
         d.acts[m.n] = r; const ks = Object.keys(d.acts); if (ks.length > 80) for (const k of ks.slice(0, 30)) delete d.acts[k];
       }
       TV.net.send('d/' + m.d, { t: 'ack', n: m.n, r: d.acts[m.n] });
@@ -153,7 +153,7 @@ function fx(n, x) {
   ({ join: () => snd.in(), reveal: () => snd.win(), part: () => { snd.part(); U.fresh = TV.now(); }, ice: () => snd.ice(), good: () => snd.in(), bad: () => snd.bad(), unlock: () => snd.part(), hint: () => snd.go(), win: () => snd.win(), phase: () => { if (/vote|guess|clue|write|\.q$|\.b$|hide|rules|dash/.test(x)) snd.go(); say(); } }[n] || (() => { }))();
 }
 const SAYG = ph => ph === 'lobby' ? 'lobby' : /write/.test(ph) ? 'write' : /^r1.vote/.test(ph) ? 'vote' : /^r1.reveal/.test(ph) ? 'reveal' : /^r2.(clue|guess|bet)/.test(ph) ? 'wave' : /^r3.(vote|fvote)/.test(ph) ? 'joke' : /^r4.(hide|dash)/.test(ph) ? 'ice' : ph === 'inter' ? 'inter' : ph === 'f.lock' ? 'fin' : /f.won|title/.test(ph) ? 'won' : null;
-function say(force) { const S = TV.E.S, g = SAYG(S.ph); if (!g || S.ph === 'r4.dash' || (!force && ['r2.guess', 'r2.bet'].includes(S.ph) && S.k % 2)) { U.say = null; return; } U.say = SAY[g][(S.k + S.pi + 3) % SAY[g].length]; U.sayN++; U.sayT = TV.now(); }
+function say(force) { const S = TV.E.S, g = SAYG(S.ph); if (!g || ['r4.dash', 'r2.clue'].includes(S.ph) || (!force && ['r2.guess', 'r2.bet'].includes(S.ph) && S.k % 2)) { U.say = null; return; } U.say = SAY[g][(S.k + S.pi + 3) % SAY[g].length]; U.sayN++; U.sayT = TV.now(); }
 function menuSay() { const m = MENU.find(x => x.id === U.sel); U.say = m.say; U.sayN++; }
 
 // ---------- отрисовка ----------
@@ -176,10 +176,12 @@ function render() {
   morph($('#scr'), game ? (SCREENS[ph] ? SCREENS[ph](E, S) : '') : menuHTML(items, U.sel, svs));
   morph($('#ov'), U.ov ? `<div class="ovb" data-k="${U.ov}">${OV[U.ov](CFG, E)}</div>` : '');
   morph($('#bar'), game && hasBar() && !U.ov ? btn('next', S.ph === 'rules' ? 'Поехали' : S.ph === 'f.lock' ? 'Открыть замок' : 'Дальше', { first: 1 }) + btn('pause', S.paused ? 'Продолжить' : 'Пауза') + (S.T.end ? btn('plus', '+30 секунд') : '') + btn('askskip', 'Пропустить') : '');
-  timer(); $('#paused').hidden = !(game && S.paused && !U.ov);
+  net(); timer(); $('#paused').hidden = !(game && S.paused && !U.ov);
   if (game && S.toast && S.toast.n !== U.tn) { if (U.tn !== undefined || S.toast.n === 1) { U.toastT = Date.now(); } U.tn = S.toast.n; } const tt = game && U.toastT && Date.now() - U.toastT < 4500 ? S.toast.txt : ''; morph($('#toast'), tt ? `<p data-k="${U.tn}">${esc(tt)}</p>` : '');
   fitText($('#stage')); focusFix(); if (E) TV._drawn = E.S.k;
 }
+// Нет связи: говорим вслух, иначе кажется, что игра зависла
+let downAt = 0; function net() { const E = TV.E, n = Date.now(), dn = U.view === 'game' && BROKERS.length && !TV.up; if (!dn) downAt = 0; else if (!downAt) downAt = n; const x = U.view !== 'game' ? '' : dn && n - downAt > 8000 ? 'Нет интернета. Телефоны не видят игру' : E.out ? 'Телефоны не на связи. Игра ждёт' : ''; morph($('#net'), x ? `<p>${x}</p>` : ''); }
 function timer() { const E = TV.E; const S = E && E.S; const show = U.view === 'game' && S.T.end && TIMED(S.ph) && !U.ov; morph($('#timer'), show ? dialTimer(E.left(), S.dur, !!S.paused) : ''); }
 
 // Иней: проигрываем кусочек видео таяния, когда вернулась деталь, и замираем
@@ -231,7 +233,7 @@ function beat() {
   else if (S.ph === 'title') { bellN = -1; if (TV.now() - S.T.start < 25000) FW.run(); }
   else if (S.T.end && !S.paused && TIMED(S.ph)) { const s = Math.ceil(E.left() / 1000); if (s !== lastSec) { lastSec = s; if (s <= 5 && s > 0) snd.tick(); } }
   const slow = n - lastR > 250; if (E.dirty) { HOST.push(); E.dirty = false; render(); lastR = n; if (n - lastSave > 400) { lastSave = n; save(); } }
-  else { HOST.push(); if (slow) { lastR = n; if (S.ph === 'inter' || U.toastT && n - U.toastT < 6000) render(); else timer(); } }
+  else { HOST.push(); if (slow) { lastR = n; if (S.ph === 'inter' || U.toastT && n - U.toastT < 6000) render(); else { timer(); net(); } } }
   if (n - lastSave > 1500) { lastSave = n; save(); }
 }
 function ticker(f, ms) { try { const w = new Worker(URL.createObjectURL(new Blob([`setInterval(()=>postMessage(0),${ms})`]))); w.onmessage = f; w.onerror = () => setInterval(f, ms); } catch (e) { setInterval(f, ms); } } // в фоновой вкладке обычный таймер засыпает

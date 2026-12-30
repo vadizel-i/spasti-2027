@@ -124,3 +124,5 @@ em.pl{font-style:normal;font-weight:800;color:var(--mand);margin-left:.3em;anima
 #corner{position:fixed;right:max(2.5vw,12px);bottom:max(2vh,10px);z-index:9}#corner button{font:600 max(15px,2.1vh)/1.2 var(--text);color:var(--ice);background:#04161dcc;border-radius:.7em;padding:.6em 1.1em}#corner button:empty{display:none}.idle #corner .fs{opacity:0;pointer-events:none}
 .v-menu #corner .fs{opacity:1;pointer-events:auto}
 #corner .fsback{position:fixed;left:50%;top:max(2vh,10px);transform:translateX(-50%);font-size:max(20px,4vh);background:var(--mand);color:#2a1105;box-shadow:0 0 0 .15em #fff2cf,0 .5em 2em #000a;white-space:nowrap}
+.tms{display:flex;gap:44px}.tms>div{display:flex;align-items:center;gap:10px}.tms .tm{margin:0 8px 0 0}.tms .ava{font-size:54px}
+#net{position:absolute;left:0;right:0;top:8px;display:grid;place-items:center;pointer-events:none;z-index:4}#net:empty{display:none}#net p{background:var(--mand);color:#2a1105;font-size:42px;font-weight:650;padding:12px 36px 16px;border-radius:18px}

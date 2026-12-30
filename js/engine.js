@@ -51,7 +51,7 @@ class Engine {
 
   // ---------- время ----------
   sec(s) { return Math.max(s > 3 ? 4000 : 1500, s * 1000 * (this.S.cfg.len === 'short' ? .7 : 1) * (this.S.demo ? .35 : 1)); }
-  go(ph, s, raw) { const S = this.S, n = this.now(); S.ph = ph; S.k++; S.dur = s ? (raw ? s * 1000 : this.sec(s)) : 0; S.T = { start: n, end: s ? n + S.dur : 0 }; if (S.paused) S.paused = n; this.dirty = true; this.fx('phase', ph); }
+  go(ph, s, raw) { const S = this.S, n = this.now(); S.ph = ph; S.k++; S.dur = s ? (raw ? s * 1000 : this.sec(s)) : 0; S.T = { start: n, end: s ? n + S.dur : 0 }; this.goAt = n; /* S.T сдвигается при паузах, goAt нет */ if (S.paused) S.paused = n; this.dirty = true; this.fx('phase', ph); }
   left() { const S = this.S; return S.T.end ? Math.max(0, S.T.end - (S.paused || this.now())) : null; }
   pause(on) { const S = this.S, n = this.now(); if (on === !!S.paused) return; if (on) S.paused = n; else { this.shift(n - S.paused); S.paused = 0; } this.dirty = true; }
   shift(d) { for (const k in this.S.T) if (this.S.T[k]) this.S.T[k] += d; }
@@ -59,11 +59,15 @@ class Engine {
   wake(savedAt) { const d = Math.max(0, this.now() - savedAt); if (!this.S.paused && !['strike', 'count'].includes(this.S.ph)) this.shift(d); else if (this.S.paused) { this.shift(d); this.S.paused += d; } for (const i of this.S.ord) if (this.now() - this.p(i).seen < d + OFFLINE_MS) this.p(i).seen = this.now(); if (this.S.D.L && this.S.D.L.hold) this.S.D.L.hold = {}; this.dirty = true; }
 
   tick() {
-    const S = this.S, n = this.now(), H = PH[S.ph];
+    const S = this.S, n = this.now(), H = PH[S.ph], dt = this._t ? Math.max(0, n - this._t) : 0; this._t = n;
     const sig = S.ord.map(i => (this.active(i) ? 1 : 0) + (this.online(i) ? 1 : 0)).join('') + this.capId(); if (sig !== this._sig) { this._sig = sig; this.dirty = true; }
-    if (S.midnight && !S.fake && S.started && !['count', 'strike', 'title'].includes(S.ph) && n >= S.midnight - 75000 && n < S.midnight + 600000) { S.D.cut = true; S.paused = 0; S.D = { cut: true }; return this.go('count'); }
-    if (S.ph === 'count') { if (S.midnight && n >= S.midnight) this.go('strike', 28, true); return; }
+    if (S.ph === 'title' && S.real && n >= S.real - 75000 && n < S.real) { S.midnight = S.real; S.real = 0; S.fake = false; S.D = {}; return this.go('count'); } // полночь уже показали детям, а теперь настоящая
+    if (S.midnight && !S.fake && S.started && S.started < S.midnight && !['count', 'strike', 'title'].includes(S.ph) && n >= S.midnight - 75000 && n < S.midnight + 600000) { S.D.cut = true; S.paused = 0; S.D = { cut: true }; return this.go('count'); }
+    if (S.ph === 'count') { this.out = false; if (S.midnight && n >= S.midnight) this.go('strike', 28, true); return; }
     if (S.paused || !H) return;
+    // Пропали сразу все телефоны (роутер, интернет): раунд ждёт, а не проскакивает. Компьютер спал: время не сгорает.
+    const free = !S.started || ['inter', 'strike', 'title'].includes(S.ph), out = !free && S.ord.length > 0 && !S.ord.some(i => this.online(i)); if (out !== !!this.out) { this.out = out; this.dirty = true; if (out) this.shift(Math.max(0, n - dt - Math.max(S.T.start || 0, ...S.ord.map(i => this.p(i).seen)))); }
+    if (out || dt > 5000 && !free) this.shift(dt); if (out) return;
     if (H.tick && H.tick(this, n)) return;
     if (S.k !== this._k) { this._k = S.k; this._all = 0; }
     if (H.wait) {
@@ -88,8 +92,8 @@ class Engine {
   startRound() { const r = this.S.round; this.S.D = { gain: {} }; ({ 1: r1init, 2: r2init, 3: r3init, 4: r4init, 5: f_init }[r])(this); }
   endRound() { const S = this.S; if (!S.done.includes(S.round)) S.done.push(S.round); const gain = S.D.gain || {}; S.ord.forEach(i => this.refill(i)); S.D = { gain, part: S.round }; this.go('inter', S.demo && !S.ord.some(i => !this.p(i).bot) ? 20 : 0); this.fx('part'); }
   goCount() { const S = this.S; if (S.demo || !S.midnight || S.midnight < this.now()) { S.midnight = this.now() + 20000; S.fake = true; } S.D = {}; this.go('count'); }
-  showMid() { const S = this.S; S.midnight = this.now() + 13000; S.fake = true; S.D = {}; S.paused = 0; this.go('count'); }
-  canMid() { const S = this.S; return S.demo || (S.ph === 'count' && !S.fake && S.midnight - this.now() > 3 * 3600e3); }
+  showMid() { const S = this.S; if (!S.demo && !S.fake && S.midnight > this.now()) S.real = S.midnight; S.midnight = this.now() + 13000; S.fake = true; S.D = {}; S.paused = 0; this.go('count'); }
+  canMid() { const S = this.S; return S.demo || (S.ph === 'count' && !S.fake && S.midnight - this.now() > 10 * 60e3); }
   budget() { return this.S.midnight && this.S.midnight > this.now() && !this.S.fake && !this.S.demo ? this.S.midnight - 240000 - this.now() : Infinity; }
   need() { const S = this.S, k = (S.cfg.len === 'short' ? .75 : 1) * clamp(this.act().length / 8, .5, 1.2); return S.plan.slice(S.pi + 1).reduce((a, r) => a + EST[r] * (r === 5 ? 1 : k), 0) * 60000; }
   late() { return !this.S.demo && this.budget() < this.need(); }
@@ -109,7 +113,7 @@ class Engine {
   do(id, a) {
     const S = this.S, tv = id === 'TV', p = this.p(id); if (!tv && !p) return;
     const now = a.k === S.k;
-    if (a.a.startsWith('c.')) { if (tv || id === this.capId()) this.captain(a, now); this.dirty = true; return; }
+    if (a.a.startsWith('c.')) { if (tv || id === this.capId()) this.captain(a, now && (tv || a.a !== 'c.next' || this.now() - (this.goAt || 0) > 700)); this.dirty = true; return; }
     if (tv) return;
     switch (a.a) {
       case 'rest': p.rest = !!a.on; this.dirty = true; return;
@@ -117,8 +121,8 @@ class Engine {
       case 'm.done': { const m = p.ms.find(x => x.m === a.m && x.st === 0), w = this.p(a.who); if (!m || !w || a.who === id || a.who === p.pair || ['title', 'lobby'].includes(S.ph)) return; m.st = 1; m.who = a.who; p.score += 3; p.st.miss++; w.st.caught++; S.caught.push({ by: id, who: a.who, m: a.m, shown: false }); this.dirty = true; return; }
       case 'm.fail': { const m = p.ms.find(x => x.m === a.m && x.st === 0); if (m) { m.st = 2; this.dirty = true; } return; }
     }
-    if (!now || S.paused && a.a !== 'hold') return;
-    const H = PH[S.ph]; if (H && H.on && H.on[a.a]) { if (H.on[a.a](this, id, a) !== false) this.dirty = true; }
+    if (!now || S.paused && a.a !== 'hold') return 'no';
+    const H = PH[S.ph]; if (H && H.on && H.on[a.a]) { if (H.on[a.a](this, id, a) === false) return 'no'; this.dirty = true; }
   }
   captain(a, now) {
     const S = this.S;
@@ -126,7 +130,7 @@ class Engine {
       case 'c.start': return this.begin();
       case 'c.next': if (now) this.next(); return;
       case 'c.pause': if (!['lobby', 'inter', 'count', 'strike', 'title'].includes(S.ph)) this.pause(!!a.on); return;
-      case 'c.plus': if (S.T.end) { S.T.end += 30000; S.dur = Math.max(S.dur, S.T.end - this.now()); } return;
+      case 'c.plus': if (S.T.end) { S.T.end += 30000; delete S.T.cut; S.dur = Math.max(S.dur, S.T.end - this.now()); } return;
       case 'c.skip': if (now && S.round && !['lobby', 'count', 'strike', 'title'].includes(S.ph)) { S.paused = 0; if (S.ph === 'inter') { S.pi++; S.done.push(S.plan[S.pi]); S.D.part = S.plan[S.pi]; S.k++; if (S.pi >= S.plan.length - 1) this.goCount(); } else if (S.round === 5) { S.done.push(5); this.goCount(); } else this.endRound(); } return;
       case 'c.final': if (now && S.ph === 'inter') { S.pi = S.plan.length - 2; this.nextRound(); } return;
       case 'c.mid': if (this.canMid()) this.showMid(); return;
@@ -134,7 +138,11 @@ class Engine {
       case 'c.kick': this.kick(a.to); return;
     }
   }
-  next() { const S = this.S; if (S.paused) this.pause(false); if (S.ph === 'lobby') return this.begin(); const H = PH[S.ph]; if (H && H.next && !H.noskip) H.next(this); }
+  next() { const S = this.S; if (S.paused) this.pause(false); if (S.ph === 'lobby') return this.begin(); const H = PH[S.ph]; if (!H || !H.next || H.noskip) return;
+    if ((S.ph === 'rules' || H.grace) && !S.ord.some(i => this.online(i))) return this.toast('Разблокируйте телефоны, и поехали'); // иначе раунд засчитается пустым
+    // Кто-то ещё пишет: телефоны успевают сдать черновики, и только потом идём дальше.
+    if (H.grace && S.T.end) { if (S.T.cut) return; if (H.wait(this).some(i => !H.did(this, i))) { S.T.cut = 1; S.T.end = Math.min(S.T.end, this.now() + 1500); this.toast('Собираем, что успели написать'); return; } }
+    H.next(this); }
 }
 
 const others = (E, id) => E.act().filter(i => i !== id);
@@ -313,7 +321,7 @@ function f2make(E) {
   const L = Dat(E).L, nd = clamp(Math.ceil((L.who.length - 1) / 2), 3, 5), g = shuf(GL).map(x => x[0]); L.code = []; L.rule = []; const bag = [];
   for (let i = 0; i < nd; i++) { const n = rnd(2, 7); let d; do d = rnd(-5, 5); while (!d || n + d < 0 || n + d > 9); L.code.push(n + d); L.rule.push({ g: g[i], d }); for (let k = 0; k < n; k++)bag.push(g[i]); }
   for (let k = rnd(2, 4); k--;) bag.push(g[nd]);
-  const cols = 9, rows = Math.ceil((bag.length + 4) / cols), cells = shuf([...Array(cols * rows).keys()]).slice(0, bag.length); L.bag = shuf(bag).map((s, i) => ({ s, x: clamp((cells[i] % cols + .5 + (Math.random() - .5) * .25) / cols, .09, .91), y: clamp(((cells[i] / cols | 0) + .5 + (Math.random() - .5) * .25) / rows, .1, .9), r: rnd(-25, 25) })); L.rows = rows;
+  const cols = 8, rows = Math.ceil((bag.length + 4) / cols), cells = shuf([...Array(cols * rows).keys()]).slice(0, bag.length); L.bag = shuf(bag).map((s, i) => ({ s, x: .075 + .85 * clamp((cells[i] % cols + (Math.random() - .5) * .25) / (cols - 1), 0, 1), y: .09 + .82 * clamp(((cells[i] / cols | 0) + (Math.random() - .5) * .2) / (rows - 1), 0, 1), r: rnd(-25, 25) })); L.rows = rows;
   L.bad = 0; f2deal(E);
 }
 function f2deal(E) {

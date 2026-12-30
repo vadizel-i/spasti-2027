@@ -24,14 +24,14 @@ const SCREENS = {
   },
   rules(E, S) {
     const r = S.round, R = RULES[r], N = S.pi + 1;
-    return wrap('rules' + r, 'rul', `<div class="num">${PARTI[r]}</div><div class="rt"><p class="over">${r === 5 ? 'Финал' : 'Раунд ' + N}. На кону ${{ 1: 'шестерёнка', 2: 'стрелки', 3: 'колокол', 4: 'циферблат', 5: 'само время' }[r]}</p><h1>${R.n}</h1><ul>${R.g.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>${strip(E.act(), i => S.D.ok[i])}`);
+    return wrap('rules' + r, 'rul', `<div class="num">${PARTI[r]}</div><div class="rt"><p class="over">${r === 5 ? 'Финал' : 'Раунд ' + N}. На кону ${{ 1: 'шестерёнка', 2: 'стрелки', 3: 'колокол', 4: 'циферблат', 5: 'само время' }[r]}</p><h1>${R.n}</h1><ul>${rulesOf(E, r).map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>${strip(E.act(), i => S.D.ok[i])}`);
   },
   'r1.write': (E, S) => wrap('r1w', 'mid', `${head('Две правды и ложь')}<p class="big">Вспомните свой 2026-й: два честных факта и один выдуманный</p><p class="lbl">Не знаете, о чём? Например:</p><div class="chips">${HINTS.map(h => `<span>${h}</span>`).join('')}</div>${strip(E.act(), i => S.D.sets[i])}`),
   'r1.vote': (E, S) => r1cards(E, S, false), 'r1.reveal': (E, S) => r1cards(E, S, true),
   'r2.clue': (E, S) => r2scr(E, S, 0), 'r2.guess': (E, S) => r2scr(E, S, 1), 'r2.bet': (E, S) => r2scr(E, S, 2), 'r2.reveal': (E, S) => r2scr(E, S, 3),
-  'r3.write': (E, S) => wrap('r3w', 'mid', `${head('Последнее слово')}<p class="big">У каждого на телефоне две фразы. Закончите их так, чтобы засмеялись остальные</p><p class="lbl">Вашу фразу дописывает ещё кто-то. Кто именно, узнаете при голосовании.</p>${strip(E.act().filter(i => r3mine(E, i).length), i => (S.D.sent || {})[i])}`),
+  'r3.write': (E, S) => wrap('r3w', 'mid', `${head('Последнее слово')}<p class="big">У каждого на телефоне две фразы. Закончите их так, чтобы засмеялись остальные</p><p class="lbl">Вашу фразу дописывает ещё кто-то. Кто именно, узнаете после голосования.</p>${strip(E.act().filter(i => r3mine(E, i).length), i => (S.D.sent || {})[i])}`),
   'r3.vote': (E, S) => r3duel(E, S, false), 'r3.reveal': (E, S) => r3duel(E, S, true),
-  'r3.fwrite': (E, S) => wrap('r3fw', 'mid', `${head('Одна фраза на всех', 'Голос за неё принесёт 2 искры')}${fit(esc(S.D.fq), 96, 60, 'ask tall')}${strip(E.act(), i => S.D.ft[i])}`),
+  'r3.fwrite': (E, S) => wrap('r3fw', 'mid', `${head('Одна фраза на всех', 'Каждый голос принесёт автору 2 искры')}${fit(esc(S.D.fq), 96, 60, 'ask tall')}${strip(E.act(), i => S.D.ft[i])}`),
   'r3.fvote': (E, S) => r3all(E, S, false), 'r3.freveal': (E, S) => r3all(E, S, true),
   'r4.q': (E, S) => r4quiz(E, S, false), 'r4.ans': (E, S) => r4quiz(E, S, true),
   'r4.hide': (E, S) => r4doors(E, S, false), 'r4.frz': (E, S) => r4doors(E, S, true),
@@ -58,7 +58,7 @@ ${x ? `<div class="cgt" data-k="c${i}"><p class="lbl">Пойман на мисс
   count(E, S) {
     const ms = S.midnight - TV.now(), J = best(S), i = Math.floor(TV.now() / 9000) % Math.max(1, J.length), j = J[i];
     if (ms <= 10400) return wrap('c10', 'ten', `<b data-k="${Math.ceil(ms / 1000)}">${Math.max(1, Math.ceil(ms / 1000))}</b>`);
-    return wrap('cnt', 'side cn', `<p class="over">До 2027-го</p><p class="clk ${ms > 3600e3 ? 'lng' : ''}" data-live="mid">${hhmmss(ms)}</p>${j ? `<div class="jk" data-k="j${i}"><p class="lbl">${esc(j.q)}</p>${fit(esc(j.t), 64, 42, 'jt')}<p>${who(j.pid)}</p></div>` : '<p class="big">Готовьте бокалы, желания и хорошие места у окна.</p>'}${E.canMid() && !S.fake ? `<div class="row">${btn('mid', 'Показать полночь')}</div>` : ''}`);
+    return wrap('cnt', 'side cn', `<p class="over">До 2027-го</p><p class="clk ${ms > 3600e3 ? 'lng' : ''}" data-live="mid">${hhmmss(ms)}</p>${j ? `<div class="jk" data-k="j${i}"><p class="lbl">${esc(j.q)}</p>${fit(esc(j.t), 64, 42, 'jt')}<p>${who(j.pid)}</p></div>` : '<p class="big">Готовьте бокалы, желания и хорошие места у окна.</p>'}${E.canMid() && !S.fake ? `<div class="row">${btn('askmid', 'Показать полночь')}</div>` : ''}`);
   },
   strike: (E, S) => wrap('str', 'side ny', '<h1>С Новым<br>2027-м!</h1><p class="big">2026-й сдал смену.</p>'),
   title(E, S) {
@@ -77,9 +77,9 @@ function r1cards(E, S, open) {
 }
 function r2scr(E, S, st) {
   const c = S.D.cur, d = S.D, arrows = st === 1 || st === 3 ? Object.keys(c.arrows).map(i => ({ v: c.arrows[i], av: E.p(i).av })) : [], avg = st === 0 ? null : st === 1 ? (cnt(c.arrows) ? r2avg(c) : null) : c.avg;
-  const team = d.one ? '' : `<span class="tm t${c.team}">${c.team ? 'Мандарины' : 'Льдинки'}</span>`;
+  const team = d.one ? '' : `<span class="tm t${c.team}">${TEAM[c.team]}</span>`, sides = d.one ? '' : `<footer class="ft"><div class="tms">${[0, 1].map(t => `<div><span class="tm t${t}">${TEAM[t]}</span>${E.act().filter(i => d.team[i] === t).map(i => av(i)).join('')}</div>`).join('')}</div></footer>`;
   const sub = st === 0 ? `${who(c.pid)} <span class="lbl">видит цель и ищет подсказку</span>` : st === 1 ? `${who(c.pid)} <span class="lbl">молчит. Команда, спорьте вслух</span>` : st === 2 ? '<span class="lbl">Соперники, где цель: левее, правее или точно тут?</span>' : `<span class="lbl">${c.pts ? `Команде по <em class="pl">+${c.pts}</em>` : 'Мимо, искр нет'}${Object.values(c.bet).filter(b => b === c.ans).length ? ` · Угадали соперники: ${Object.keys(c.bet).filter(i => c.bet[i] === c.ans).map(i => av(i)).join('')} <em class="pl">+1</em>` : ''}</span>`;
-  return wrap('r2.' + d.turn, 'r2', `${head(st === 3 ? (c.pts === 4 ? 'Прямо в точку!' : c.pts ? 'На одной волне!' : 'Помехи на линии') : 'На одной волне ' + team, sub)}<div class="gw">${gauge({ avg, arrows, target: st === 3 ? c.target : null, cls: 's' + st })}<div class="sp l">${fit(esc(c.spec[0]), 58, 40)}</div><div class="sp r">${fit(esc(c.spec[1]), 58, 40)}</div></div>${st ? `<div class="cl">${fit('«' + esc(c.clue) + '»', 76, 44)}</div>` : '<div class="cl wait"><i></i><i></i><i></i></div>'}${st === 1 ? strip(r2mates(E), i => c.ready[i]) : st === 2 ? strip(r2opp(E), i => c.bet[i], true, 'ставок') : ''}`);
+  return wrap('r2.' + d.turn, 'r2', `${head(st === 3 ? (c.pts === 4 ? 'Прямо в точку!' : c.pts ? 'На одной волне!' : 'Помехи на линии') : 'На одной волне ' + team, sub)}<div class="gw">${gauge({ avg, arrows, target: st === 3 ? c.target : null, cls: 's' + st })}<div class="sp l">${fit(esc(c.spec[0]), 58, 40)}</div><div class="sp r">${fit(esc(c.spec[1]), 58, 40)}</div></div>${st ? `<div class="cl">${fit('«' + esc(c.clue) + '»', 76, 44)}</div>` : '<div class="cl wait"><i></i><i></i><i></i></div>'}${st === 1 ? strip(r2mates(E), i => c.ready[i]) : st === 2 ? strip(r2opp(E), i => c.bet[i], true, 'ставок') : st === 0 ? sides : ''}`);
 }
 function r3duel(E, S, open) {
   const c = S.D.cur, two = c.t[0] && c.t[1];
@@ -95,7 +95,7 @@ function r4quiz(E, S, open) {
 }
 function r4doors(E, S, open) {
   const c = S.D.cur;
-  return wrap('dr' + S.D.i, 'drs', `${head(open ? (c.dead.length ? (c.dead.length > 1 ? 'Замёрзли!' : 'Есть ледышка!') : 'Никого не задело') : 'Прячьтесь!', open ? `<span class="lbl">${c.self ? '2026-й сам выбрал, что заморозить' : 'Лёд пришёл сюда:'} ${DOORS[c.ice][1].toLowerCase()}</span>` : `${c.run.map(i => av(i)).join('')} <span class="lbl">ищут укрытие. Остальные решают, что заморозить</span>`)}<div class="doors">${DOORS.map(([g, t], i) => `<div class="door ${open && c.ice === i ? 'ice' : ''}"><span class="dg">${g}</span><b>${t}</b><p class="vs">${open ? c.run.filter(x => c.door[x] === i).map(x => av(x, c.dead.includes(x) ? 'gho' : '')).join('') : ''}</p>${open && c.ice === i ? '<video data-keep src="media/frost.mp4" muted autoplay playsinline></video>' : ''}</div>`).join('')}</div>${open ? '' : strip(E.act(), i => c.run.includes(i) ? c.door[i] !== undefined : c.frz[i] !== undefined, true, 'решили')}`);
+  return wrap('dr' + S.D.i, 'drs', `${head(open ? (c.dead.length ? (c.dead.length > 1 ? 'Замёрзли!' : 'Есть ледышка!') : 'Никого не задело') : 'Прячьтесь!', open ? `<span class="lbl">${c.self ? '2026-й сам выбрал, что заморозить:' : 'Лёд пришёл сюда:'} ${DOORS[c.ice][1].toLowerCase()}</span>` : `${c.run.map(i => av(i)).join('')} <span class="lbl">${c.run.length > 1 ? 'ищут' : 'ищет'} укрытие. ${E.act().some(i => !c.run.includes(i)) ? 'Остальные решают' : '2026-й решает'}, что заморозить</span>`)}<div class="doors">${DOORS.map(([g, t], i) => `<div class="door ${open && c.ice === i ? 'ice' : ''}"><span class="dg">${g}</span><b>${t}</b><p class="vs">${open ? c.run.filter(x => c.door[x] === i).map(x => av(x, c.dead.includes(x) ? 'gho' : '')).join('') : ''}</p>${open && c.ice === i ? '<video data-keep src="media/frost.mp4" muted autoplay playsinline></video>' : ''}</div>`).join('')}</div>${open ? '' : strip(E.act(), i => c.run.includes(i) ? c.door[i] !== undefined : c.frz[i] !== undefined, true, 'решили')}`);
 }
 function track(E, S) {
   const d = S.D, L = d.lane || Object.keys(d.pos), max = 9, c = d.cur || {};
@@ -127,5 +127,6 @@ const OV = {
   qr: (C, E) => `<div class="ovw qrv">${TV.joinURL() ? qrSVG(TV.joinURL()) : ''}<div><h2>Заходите</h2><p class="code">${E.S.room}</p><div class="row">${btn('close', 'Закрыть', { first: 1, c: 'hot' })}</div></div></div>`,
   fresh: () => `<div class="ovw sm"><h2>Начать заново?</h2><p class="lead">Есть незаконченная игра. Новая сотрёт её вместе со счётом.</p><div class="row">${btn('close', 'Не надо', { first: 1, c: 'hot' })}${btn('fresh', 'Начать новую')}</div></div>`,
   skip: (C, E) => `<div class="ovw sm"><h2>Пропустить ${E.S.round === 5 ? 'финал' : 'раунд'}?</h2><p class="lead">Уже заработанные искры останутся.</p><div class="row">${btn('close', 'Играем дальше', { first: 1, c: 'hot' })}${btn('skip', 'Пропустить')}</div></div>`,
+  mid: () => `<div class="ovw sm"><h2>Показать полночь сейчас?</h2><p class="lead">Например, для детей. Настоящий отсчёт потом включится сам за 75 секунд до полуночи.</p><div class="row">${btn('close', 'Не надо', { first: 1, c: 'hot' })}${btn('mid', 'Показать')}</div></div>`,
   nofs: () => `<div class="ovw sm"><h2>Полный экран</h2><p class="lead">Этот браузер не умеет разворачивать страницу сам. На компьютере нажмите F11. На планшете добавьте страницу на экран «Домой» и откройте оттуда.</p><div class="row">${btn('close', 'Понятно', { first: 1, c: 'hot' })}</div></div>`
 };
