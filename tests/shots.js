@@ -2,7 +2,7 @@
 // node tests/shots.js <папка> [1920x1080 ...]   (нужен playwright-core и установленный Chrome)
 const { chromium } = require(process.env.PW || 'playwright-core'), fs = require('fs'); const out = process.argv[2]; fs.mkdirSync(out, { recursive: true });
 const sizes = process.argv.slice(3).length ? process.argv.slice(3) : ['1280x720', '1366x768', '1920x1080', '3840x2160', '1024x768']; const N = +process.env.N || 10;
-const srv = require('./serve.js')(0);
+const srv = require('./serve.js')(0); const variants = require('./variants.js');
 const check = () => { // координаты сцены 1920×1080
   const st = document.querySelector('#stage').getBoundingClientRect(), k = st.width / 1920, bad = [], L = [];
   const R = e => { const r = e.getBoundingClientRect(); return { l: (r.left - st.left) / k, t: (r.top - st.top) / k, r: (r.right - st.left) / k, b: (r.bottom - st.top) / k }; };
@@ -35,14 +35,14 @@ const check = () => { // координаты сцены 1920×1080
       window.nextPhase = () => { const k = E.S.k; let g = 0; if (E.S.ph === 'inter') { for (let i = 0; i < 3; i++) { const q = E.S.ord[i], m = E.p(q).ms.find(x => !x.st); if (m && E.S.pi < 3) E.do(q, { a: 'm.done', m: m.m, who: E.S.ord[(i + 3) % E.S.ord.length] }); } E.do('TV', { a: 'c.next', k }); } while (E.S.k === k && g++ < 9000) step(100); return E.S.ph; };
     }, N);
     for (const [i, n] of [[0, '02empty'], [1, '02one'], [99, '02lobby']]) { await p.evaluate(i => { window._o = window._o || TV.E.S.ord; TV.E.S.ord = _o.slice(0, i); redraw(); }, i); await shot(n); } await p.evaluate(() => { TV.E.do('TV', { a: 'c.start' }); });
-    const seen = {}; let i = 3, guard = 0, ph = 'rules';
+    const seen = {}; let nv = 0, i = 3, guard = 0, ph = 'rules';
     while (ph !== 'title' && guard++ < 260) {
       const id = await p.evaluate(() => { const S = TV.E.S; return S.ph + (S.ph === 'rules' ? S.round : S.ph === 'inter' ? S.pi : S.ph.startsWith('f.') && S.D.L ? S.D.L.type : ''); });
-      if (!seen[id]) { seen[id] = 1; await p.evaluate(() => { const S = TV.E.S; if (S.T.end) step(Math.min(3500, S.dur * .3)); if (S.ph === 'inter') { for (let i = 0; i < 2; i++) { const q = S.ord[i], m = TV.E.p(q).ms.find(x => !x.st); if (m) TV.E.do(q, { a: 'm.done', m: m.m, who: S.ord[i + 4] || S.ord[2] }); } } redraw(); }); await shot(String(i++).padStart(2, '0') + id.replace('.', '-')); }
+      if (!seen[id]) { seen[id] = 1; await p.evaluate(() => { const S = TV.E.S; if (S.T.end) step(Math.min(3500, S.dur * .3)); if (S.ph === 'inter') { for (let i = 0; i < 2; i++) { const q = S.ord[i], m = TV.E.p(q).ms.find(x => !x.st); if (m) TV.E.do(q, { a: 'm.done', m: m.m, who: S.ord[i + 4] || S.ord[2] }); } } redraw(); }); await shot(String(i++).padStart(2, '0') + id.replace('.', '-')); const [cnt, bad] = await p.evaluate(`(${variants})(${JSON.stringify(String(check))})`); nv += cnt; total += bad.length; if (bad.length) res.push('  ' + id + ' тексты: ' + bad.slice(0, 8).join(' | ')); }
       ph = await p.evaluate(() => { if (TV.E.S.ph === 'count') { const S = TV.E.S; S.midnight = TV.now() + 9000; S.fake = true; redraw(); } return TV.E.S.ph; }); if (ph === 'count' && !seen.ten) { seen.ten = 1; await shot(String(i++) + 'ten'); }
       ph = await p.evaluate(() => { const r = nextPhase(); redraw(); return r; });
     }
-    await shot('99title'); console.log(sz + ': экранов ' + (i + 5) + (res.length ? '\n' + res.join('\n') : ', замечаний нет'));
+    await shot('99title'); console.log(sz + ': экранов ' + (i + 5) + ', подстановок текста ' + nv + (res.length ? '\n' + res.join('\n') : ', замечаний нет'));
   }));
   await b.close(); console.log('Всего замечаний:', total); process.exit(total ? 1 : 0);
 })().catch(e => { console.log(e); process.exit(2); });
