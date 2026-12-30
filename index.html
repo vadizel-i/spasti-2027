@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
+<title>Спасти 2027-й</title>
+<link rel="icon" href="media/icon.svg">
+<link rel="preload" href="fonts/yeseva-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/base.css?v=1"><link rel="stylesheet" href="css/tv.css?v=1">
+</head>
+<body class="scene">
+<div id="bg"><i></i></div>
+<div id="frost"><video id="vg" src="media/frost.mp4" muted playsinline preload="auto"></video><video id="vm" src="media/frost-melt.mp4" muted playsinline preload="auto"></video></div>
+<canvas id="fw"></canvas>
+<main id="stage"><div id="tower"></div><div id="scr"></div><div id="timer"></div><div id="y26"></div><div id="paused" hidden>Пауза</div><div id="toast"></div><div id="bar"></div><div id="ov"></div></main>
+<div id="corner"></div>
+<script src="lib/mqtt.min.js"></script><script src="lib/qrcode.js"></script>
+<script src="js/util.js?v=1"></script><script src="js/content.js?v=1"></script><script src="js/sound.js?v=1"></script><script src="js/net.js?v=1"></script>
+<script src="js/engine.js?v=1"></script><script src="js/views.js?v=1"></script><script src="js/bots.js?v=1"></script><script src="js/art.js?v=1"></script><script src="js/screens.js?v=1"></script><script src="js/tv.js?v=1"></script>
+</body>
+</html>
